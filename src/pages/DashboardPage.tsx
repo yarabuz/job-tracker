@@ -73,11 +73,14 @@ export default function DashboardPage() {
 
   const stageCounts = STAGES.map((stage) => ({
     ...stage,
-    count: processes.filter((p) => p.stage === stage.key).length,
+    count: processes.filter((p) => !p.archivedAt && p.stage === stage.key).length,
   }))
   const activeCount =
-    processes.filter((p) => p.stage === 'saved' || p.stage === 'applied' || p.stage === 'interviewing')
-      .length
+    processes.filter(
+      (p) =>
+        !p.archivedAt &&
+        (p.stage === 'saved' || p.stage === 'applied' || p.stage === 'interviewing'),
+    ).length
 
   return (
     <div>
@@ -300,7 +303,7 @@ export default function DashboardPage() {
 
       {quickAdd && (
         <EventFormModal
-          processes={processes}
+          processes={processes.filter((p) => !p.archivedAt)}
           onSubmit={handleQuickAdd}
           onClose={() => setQuickAdd(false)}
         />

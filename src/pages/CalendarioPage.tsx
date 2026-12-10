@@ -76,7 +76,9 @@ export default function CalendarioPage() {
         <EventFormModal
           initial={modal.mode === 'edit' ? modal.event : undefined}
           defaultDate={modal.mode === 'new' ? modal.defaultDate : undefined}
-          processes={processes.filter(p => validStages.includes(p.stage))}
+          processes={processes.filter(
+            (p) => !p.archivedAt && validStages.includes(p.stage),
+          )}
           onSubmit={handleSubmit}
           onClose={() => setModal(null)}
           onDelete={modal.mode === 'edit' ? handleDelete : undefined}

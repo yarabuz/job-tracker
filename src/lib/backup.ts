@@ -1,4 +1,10 @@
-import { emptyData, normalizeStage, type DataState } from '../store/types'
+import {
+  backfillClosedAt,
+  emptyData,
+  normalizeStage,
+  SCHEMA_VERSION,
+  type DataState,
+} from '../store/types'
 
 export function exportFilename(): string {
   const d = new Date()
@@ -46,7 +52,7 @@ export function parseImportedData(
   if (typeof obj.schemaVersion !== 'number') {
     return { ok: false, error: 'invalid-schema' }
   }
-  if (obj.schemaVersion > 2) {
+  if (obj.schemaVersion > SCHEMA_VERSION) {
     return { ok: false, error: 'newer-version' }
   }
 
@@ -57,10 +63,9 @@ export function parseImportedData(
   const data: DataState = {
     ...base,
     processes: Array.isArray(obj.processes)
-      ? (obj.processes as DataState['processes']).map((p) => ({
-          ...p,
-          stage: normalizeStage(p.stage),
-        }))
+      ? (obj.processes as DataState['processes']).map((p) =>
+          backfillClosedAt({ ...p, stage: normalizeStage(p.stage) }),
+        )
       : [],
     events: Array.isArray(obj.events) ? (obj.events as DataState['events']) : [],
     skills: Array.isArray(obj.skills) ? (obj.skills as DataState['skills']) : [],
@@ -77,6 +82,9 @@ export function parseImportedData(
       : [],
     questions: Array.isArray(obj.questions)
       ? (obj.questions as DataState['questions'])
+      : [],
+    quotes: Array.isArray(obj.quotes)
+      ? (obj.quotes as DataState['quotes'])
       : [],
     theme:
       obj.theme === 'light' || obj.theme === 'dark' || obj.theme === 'system'

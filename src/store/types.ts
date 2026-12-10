@@ -1,4 +1,6 @@
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
+
+export const ARCHIVE_AFTER_DAYS = 28
 
 export type Stage =
   | 'saved'
@@ -47,6 +49,8 @@ export interface Process {
   notes?: string
   createdAt: string
   updatedAt: string
+  closedAt?: string
+  archivedAt?: string
 }
 
 export interface AppEvent {
@@ -115,6 +119,17 @@ export function normalizeStage(stage: unknown): Stage {
     return stage
   }
   return 'saved'
+}
+
+export function isClosedStage(stage: Stage): boolean {
+  return stage === 'finished' || stage === 'ghosted'
+}
+
+export function backfillClosedAt(p: Process): Process {
+  if (!p.closedAt && isClosedStage(p.stage)) {
+    return { ...p, closedAt: p.updatedAt }
+  }
+  return p
 }
 
 export interface DataState {

@@ -1,7 +1,10 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import {
+  ARCHIVE_AFTER_DAYS,
+  backfillClosedAt,
   emptyData,
+  isClosedStage,
   normalizeStage,
   SCHEMA_VERSION,
   type AppEvent,
@@ -30,6 +33,9 @@ interface StoreActions {
     patch: Partial<Omit<Process, 'id' | 'createdAt'>>,
   ) => void
   deleteProcess: (id: string) => void
+  archiveProcess: (id: string) => void
+  unarchiveProcess: (id: string) => void
+  archiveStaleProcesses: () => void
   addEvent: (input: Omit<AppEvent, 'id' | 'createdAt'>) => AppEvent
   updateEvent: (
     id: string,
@@ -85,6 +91,8 @@ export const useStore = create<Store>()(
           links: data.links,
           questionCategories: data.questionCategories,
           questions: data.questions,
+          quotes: data.quotes,
+          lastExportAt: data.lastExportAt,
           theme: data.theme,
           lang: data.lang,
         }),
@@ -107,6 +115,7 @@ export const useStore = create<Store>()(
           id: crypto.randomUUID(),
           createdAt: now,
           updatedAt: now,
+          ...(isClosedStage(input.stage) ? { closedAt: now } : {}),
         }
         set((s) => ({ processes: [...s.processes, process] }))
         return process
@@ -114,11 +123,21 @@ export const useStore = create<Store>()(
 
       updateProcess: (id, patch) =>
         set((s) => ({
-          processes: s.processes.map((p) =>
-            p.id === id
-              ? { ...p, ...patch, updatedAt: new Date().toISOString() }
-              : p,
-          ),
+          processes: s.processes.map((p) => {
+            if (p.id !== id) return p
+            const next: Process = {
+              ...p,
+              ...patch,
+              updatedAt: new Date().toISOString(),
+            }
+            const stage = patch.stage ?? p.stage
+            if (isClosedStage(stage)) {
+              if (!next.closedAt) next.closedAt = next.updatedAt
+            } else {
+              next.closedAt = undefined
+            }
+            return next
+          }),
         })),
 
       deleteProcess: (id) =>
@@ -126,6 +145,35 @@ export const useStore = create<Store>()(
           processes: s.processes.filter((p) => p.id !== id),
           events: s.events.filter((e) => e.processId !== id),
         })),
+
+      archiveProcess: (id) =>
+        set((s) => ({
+          processes: s.processes.map((p) =>
+            p.id === id && !p.archivedAt
+              ? { ...p, archivedAt: new Date().toISOString() }
+              : p,
+          ),
+        })),
+
+      unarchiveProcess: (id) =>
+        set((s) => ({
+          processes: s.processes.map((p) =>
+            p.id === id ? { ...p, archivedAt: undefined } : p,
+          ),
+        })),
+
+      archiveStaleProcesses: () =>
+        set((s) => {
+          const cutoff = Date.now() - ARCHIVE_AFTER_DAYS * 24 * 60 * 60 * 1000
+          let changed = false
+          const processes = s.processes.map((p) => {
+            if (p.archivedAt || !p.closedAt) return p
+            if (new Date(p.closedAt).getTime() > cutoff) return p
+            changed = true
+            return { ...p, archivedAt: new Date().toISOString() }
+          })
+          return changed ? { processes } : s
+        }),
 
       addEvent: (input) => {
         const event: AppEvent = {
@@ -297,14 +345,13 @@ export const useStore = create<Store>()(
     }),
     {
       name: 'job-tracker-data',
-      version: 2,
+      version: 3,
       migrate: (persisted) => {
         const state = persisted as { processes?: Process[] } | undefined
         if (state?.processes) {
-          state.processes = state.processes.map((p) => ({
-            ...p,
-            stage: normalizeStage(p.stage),
-          }))
+          state.processes = state.processes.map((p) =>
+            backfillClosedAt({ ...p, stage: normalizeStage(p.stage) }),
+          )
         }
         return persisted as DataState
       },

@@ -195,7 +195,15 @@
     "searchPlaceholder": "Search company, role or note…",
     "empty": "No processes yet. Create the first one with «New process».",
     "noResults": "No process matches the search.",
+    "emptyActive": "All processes are in History.",
     "confirmDelete": "Delete this process and all its associated activities?",
+    "archive": "Archive",
+    "history": {
+      "title": "History",
+      "hint": "Archived processes: closed more than 28 days ago or archived manually. Kept only for stats.",
+      "closedAt": "Closed",
+      "restore": "Restore"
+    },
     "form": {
       "newTitle": "New process",
       "editTitle": "Edit process",

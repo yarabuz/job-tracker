@@ -195,7 +195,15 @@
     "searchPlaceholder": "Buscar empresa, rol o nota…",
     "empty": "Todavía no hay procesos. Creá el primero con «Nuevo proceso».",
     "noResults": "Ningún proceso coincide con la búsqueda.",
+    "emptyActive": "Todos los procesos están en el Histórico.",
     "confirmDelete": "¿Eliminar este proceso y todas sus actividades asociadas?",
+    "archive": "Archivar",
+    "history": {
+      "title": "Histórico",
+      "hint": "Procesos archivados: cerrados hace más de 28 días o archivados a mano. Quedan solo como estadística.",
+      "closedAt": "Cerrado",
+      "restore": "Restaurar"
+    },
     "form": {
       "newTitle": "Nuevo proceso",
       "editTitle": "Editar proceso",

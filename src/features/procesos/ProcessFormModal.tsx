@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, ChevronRight, Plus, X, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, Plus, X, Trash2, Archive } from 'lucide-react'
 import type { Contact, InterviewGuide, Process, Stage } from '../../store/types'
 import { STAGES } from './stages'
 
@@ -29,11 +29,13 @@ export default function ProcessFormModal({
   onSubmit,
   onClose,
   onDelete,
+  onArchive,
 }: {
   initial?: Process
   onSubmit: (values: ProcessFormValues) => void
   onClose: () => void
   onDelete?: () => void
+  onArchive?: () => void
 }) {
   const { t } = useTranslation()
   const [company, setCompany] = useState(initial?.company ?? '')
@@ -402,7 +404,17 @@ export default function ProcessFormModal({
           </div>
 
           <div className="mt-2 flex items-center justify-between gap-3">
-            <div>
+            <div className="flex items-center gap-2">
+              {onArchive && (
+                <button
+                  type="button"
+                  onClick={onArchive}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
+                >
+                  <Archive className="h-4 w-4" />
+                  {t('procesos.archive')}
+                </button>
+              )}
               {onDelete && (
                 <button
                   type="button"
